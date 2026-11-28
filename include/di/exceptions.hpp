@@ -29,9 +29,10 @@ namespace di {
   public:
     // Uses C++20 std::format for clean and safe string formatting
     explicit constexpr dependency_not_registered(std::string_view typeName, std::string_view dependencyName)
-      : std::runtime_error(std::format("Error: Could not instantiate Type '{}', dependency '{}' not found in the registry.",
-          typeName,
-          dependencyName))
+      : std::runtime_error(
+          std::format("Error: Could not instantiate Type '{}', dependency '{}' not found in the registry.",
+            typeName,
+            dependencyName))
     {}
   };
 }  // namespace di

@@ -3,8 +3,10 @@
 #include "../exceptions.hpp"
 #include "helpers.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <string_view>
+#include <type_traits>
 
 namespace di {
   // The scope of an object defines when a new instance is created. An instance of earlier scope can not
@@ -19,7 +21,15 @@ namespace di {
     class container_interface
     {
     public:
+      container_interface() = default;
       virtual ~container_interface() = default;
+
+      // No Move, No Copy
+      container_interface(container_interface const &) = delete;
+      container_interface(container_interface &&) = delete;
+      auto operator=(container_interface const &) -> container_interface & = delete;
+      auto operator=(container_interface &&) -> container_interface & = delete;
+
 
       // Returns a pointer to a std::shared_ptr<T> if found, nullptr if not.
       // Where T == the named type. T must be a class/struct
@@ -46,10 +56,22 @@ namespace di {
     class registration_interface
     {
     public:
+      registration_interface() = default;
       virtual ~registration_interface() = default;
+
+      // No Move, No Copy
+      registration_interface(registration_interface const &) = delete;
+      registration_interface(registration_interface &&) = delete;
+      auto operator=(registration_interface const &) -> registration_interface & = delete;
+      auto operator=(registration_interface &&) -> registration_interface & = delete;
 
       virtual auto type_name() -> std::string_view = 0;
       virtual auto scope() -> di::scope = 0;
+
+      virtual auto clone() -> std::unique_ptr<registration_interface>
+      {
+        throw std::logic_error{ "clone not supported" };
+      }
 
       // returns a type erased std::shared_ptr<T> of the type registered
       virtual auto get(container_interface &container) -> std::shared_ptr<void> = 0;

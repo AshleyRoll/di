@@ -4,7 +4,6 @@
 #include "helpers.hpp"
 #include "interfaces.hpp"
 
-#include <functional>
 #include <memory>
 #include <string_view>
 #include <tuple>
@@ -18,32 +17,47 @@ namespace di::detail {
   {
   public:
     explicit persistent_registration(Args &&...args)
-      : ctor_args{ std::forward<Args>(args)... }
+      : m_ctorArgs{ std::forward<Args>(args)... }
     {}
 
-    ~persistent_registration() override = default;
     auto type_name() -> std::string_view override { return detail::dealiased_full_name<T>(); }
     auto scope() -> di::scope override { return S; }
+
+    // Allow cloning of the scoped registrations only
+    auto clone() -> std::unique_ptr<registration_interface> override
+    {
+      // make a new unique_ptr using our stored args, this will result in a new instance that has no value
+      // assigned to the instance ptr yet.
+      if constexpr (S == di::scope::Scoped) {
+        return std::apply([](Args ...args) -> std::unique_ptr<registration_interface> {
+          return std::make_unique<persistent_registration>(std::forward<Args>(args)...);
+        }, m_ctorArgs);
+      } else {
+        // not supported..
+        return registration_interface::clone();
+      }
+    }
 
     // A stored instance returns a pointer to the shared_ptr
     auto get(container_interface &container) -> std::shared_ptr<void> override
     {
-      if (not instance) {
+      if (not m_instance) {
         if constexpr (sizeof...(Args) > 0) {
-          instance = std::move(std::apply(
+          m_instance = std::move(std::apply(
             [&container]<typename... CtorArgs>(
               CtorArgs &&...args) -> auto { return constructor<T>::make(container, std::forward<CtorArgs>(args)...); },
-            ctor_args));
+            m_ctorArgs));
         } else {
-          instance = constructor<T>::make(container);
+          m_instance = constructor<T>::make(container);
         }
       }
 
-      return instance;
+      return m_instance;
     }
 
-    std::tuple<Args...> ctor_args;
-    std::shared_ptr<T> instance{ nullptr };
+  private:
+    std::tuple<Args...> m_ctorArgs;
+    std::shared_ptr<T> m_instance{ nullptr };
   };
 
   template<typename T, typename... Args>
@@ -51,10 +65,9 @@ namespace di::detail {
   {
   public:
     explicit transient_registration(Args &&...args)
-      : ctor_args{ std::forward<Args>(args)... }
+      : m_ctorArgs{ std::forward<Args>(args)... }
     {}
 
-    ~transient_registration() override = default;
     auto type_name() -> std::string_view override { return detail::dealiased_full_name<T>(); }
     auto scope() -> di::scope override { return di::scope::Transient; }
 
@@ -65,13 +78,14 @@ namespace di::detail {
         return std::apply(
           [&container]<typename... CtorArgs>(
             CtorArgs &&...args) -> auto { return constructor<T>::make(container, std::forward<CtorArgs>(args)...); },
-          ctor_args);
+          m_ctorArgs);
       } else {
         return constructor<T>::make(container);
       }
     }
 
-    std::tuple<Args...> ctor_args;
+  private:
+    std::tuple<Args...> m_ctorArgs;
   };
 
 

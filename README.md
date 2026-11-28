@@ -10,7 +10,7 @@ This is an attempt at making a dependency injector using reflection.
 - [X] abstract the interface so registration of types in the di container can be done in one TU, but consumed in another
   without full information visible
 - [X] add support for singletons
-- [ ] add support for scope based objects
+- [X] add support for scope based objects
 - [X] add support for transient objects
 - [ ] thread safety
 - [ ] add support for injection of "interfaces" for concrete types (add_singleton<TInterface, TConcrete>(), etc)

@@ -62,8 +62,8 @@ namespace di::detail {
     constexpr static auto injected_members = define_static_array(
       nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()) | std::views::filter(is_injected));
 
-    // create a injector function for each dependency
-    static constexpr auto injectors = [] {
+    // create an injector function for each dependency
+    static constexpr auto injectors = [] -> auto {
       std::vector<auto (*)(container_interface &container, T *obj)->void> injectors;
       template for (constexpr auto m : injected_members)
       {

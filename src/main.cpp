@@ -5,17 +5,34 @@
 
 #include <print>
 #include <string>
+#include <utility>
 
-struct foo
-{
-  explicit foo(std::string name)
-    : m_name(name)
-  {}
+namespace {
+  struct foo
+  {
+    explicit foo(std::string &&name)
+      : m_name{std::move(name)}
+    {}
 
-  auto message() -> std::string { return "hello " + m_name; }
+    [[nodiscard]] auto message() const -> std::string { return "hello " + m_name; }
 
-  std::string m_name;
-};
+    std::string m_name;
+  };
+}  // namespace
+
+namespace {
+  struct foo_scoped
+  {
+    explicit foo_scoped(std::string &&name)
+      : m_name{std::move(name)}
+    {}
+
+    [[nodiscard]] auto message() const -> std::string { return "scoped hello " + m_name; }
+
+    std::string m_name;
+  };
+}  // namespace
+
 
 auto main() -> int
 {
@@ -24,6 +41,7 @@ auto main() -> int
 
   // can add registrations here
   builder.add_singleton<foo>("di user");  // note the ctor args can be provided
+  builder.add_scoped<foo_scoped>("scoped di user");
 
   // can pass builder to other TUs to allow for compiler firewalls
   registration::add_calculator(builder);
@@ -32,12 +50,18 @@ auto main() -> int
   auto di = builder.build();
 
   // resolve services
-  auto calc = di.get<services::calculator>();
-  auto f = di.get<foo>();
+  auto const calc = di.get<services::calculator>();
+  auto const f = di.get<foo>();
 
   // ... and use them
   std::println("Calculated: {}", calc->value());
   std::println("{}", f->message());
 
+  {
+    auto scope = di.begin_scope();
+    auto const f2 = scope.get<foo_scoped>();
+
+    std::println("{}", f2->message());
+  }
   return 0;
 }

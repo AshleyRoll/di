@@ -1,7 +1,5 @@
 #pragma once
 
-#include <array>
-#include <concepts>
 #include <meta>
 #include <ranges>
 #include <string_view>
@@ -12,10 +10,10 @@ namespace di::detail {
 
   // build the fully qualified name of a type from its meta::info, removing all aliases so
   // the underlying type will always generate the same name
-  consteval static auto dealiased_full_name(std::meta::info const &src_type) -> std::string_view
+  consteval static auto dealiased_full_name(std::meta::info const &srcType) -> std::string_view
   {
     std::vector<std::string_view> parts{};
-    auto type = dealias(src_type);
+    auto type = dealias(srcType);
 
     parts.push_back(identifier_of(type));
 

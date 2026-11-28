@@ -6,7 +6,7 @@ namespace di {
   namespace detail {
     // forward declare a helper to inject the value into the inject<>
     struct inject_setter;
-  }
+  }  // namespace detail
 
   // The inject class is used as member variables for injectable objects.
   //
@@ -17,13 +17,11 @@ namespace di {
   class inject
   {
     friend struct detail::inject_setter;
-  public:
 
+  public:
     auto operator->() const -> T * { return m_ptr.get(); }
 
   private:
     std::shared_ptr<T> m_ptr{ nullptr };
   };
-
-
-}
+}  // namespace di
